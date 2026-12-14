@@ -114,8 +114,8 @@ impl Task {
             Err(TaskError::AlreadyExited)
         } else {
             let mut stdin = self.stdin.lock().await;
-            stdin.write_all(msg).await.map_err(TaskError::write_error)?;
-            stdin.flush().await.map_err(TaskError::write_error)
+            stdin.write_all(msg).await.map_err(TaskError::WriteError)?;
+            stdin.flush().await.map_err(TaskError::WriteError)
         }
     }
 
@@ -129,14 +129,13 @@ impl Task {
     }
 
     pub fn send_signal(&self, signal: rustix::process::Signal) -> Result<(), TaskError> {
-        let pid: rustix::process::RawPid =
-            self.pid.try_into().map_err(TaskError::send_signal_error)?;
+        let pid: rustix::process::RawPid = self.pid.try_into().expect("Pid should be valid here");
         let pid = rustix::process::Pid::from_raw(pid).expect("Pid should be valid here");
         rustix::process::kill_process_group(pid, signal).map_err(|e| {
             if e == rustix::io::Errno::SRCH {
                 TaskError::AlreadyExited
             } else {
-                TaskError::send_signal_error(e)
+                TaskError::SendSignalError(e)
             }
         })
     }
@@ -185,7 +184,7 @@ impl Task {
                     Ok(())
                 })
                 .spawn()
-                .map_err(TaskError::starting_child_process_error)?
+                .map_err(TaskError::StartingChildProcessError)?
         };
         Ok(child)
     }

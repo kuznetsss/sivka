@@ -18,7 +18,7 @@ async fn invalid_unix_socket() {
         })
         .build()
         .unwrap_err();
-    assert!(err.to_string().contains("Error opening unix socket"));
+    assert!(err.to_string().contains("opening unix socket"));
 }
 
 #[tokio::test]

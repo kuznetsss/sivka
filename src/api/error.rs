@@ -1,18 +1,7 @@
-use std::{error::Error, fmt::Display};
+use thiserror::Error;
 
-#[derive(Debug)]
+#[derive(Error, Debug)]
 pub enum ApiError {
+    #[error("invalid jsonrpc version '{0}'. Only '2.0' is supported")]
     InvalidRpcJsonVersion(String),
 }
-
-impl Display for ApiError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ApiError::InvalidRpcJsonVersion(s) => {
-                write!(f, "Invalid jsonrpc version '{s}'. Only '2.0' is supported.")
-            }
-        }
-    }
-}
-
-impl Error for ApiError {}

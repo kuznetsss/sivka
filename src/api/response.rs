@@ -99,12 +99,12 @@ impl From<TaskError> for ResponseBody {
             TaskError::StartingChildProcessError(e) => ResponseBody::Error(ResponseError {
                 code: ErrorCode::StartingChildProcessError,
                 message: "Error starting child process",
-                data: Some(e),
+                data: Some(e.to_string()),
             }),
             TaskError::WriteError(e) => ResponseBody::Error(ResponseError {
                 code: ErrorCode::WriteError,
                 message: "Error writing to process",
-                data: Some(e),
+                data: Some(e.to_string()),
             }),
             TaskError::AlreadyExited => ResponseBody::Error(ResponseError {
                 code: ErrorCode::AlreadyExited,
@@ -114,7 +114,7 @@ impl From<TaskError> for ResponseBody {
             TaskError::SendSignalError(e) => ResponseBody::Error(ResponseError {
                 code: ErrorCode::SendSignalError,
                 message: "Error sending signal to the task",
-                data: Some(e),
+                data: Some(e.to_string()),
             }),
             TaskError::NotFound => ResponseBody::Error(ResponseError {
                 code: ErrorCode::NotFoundError,
