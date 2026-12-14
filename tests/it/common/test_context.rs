@@ -67,6 +67,7 @@ impl TestContextBuilder {
             quiet: false,
             log_file: None,
             shutdown_period: None,
+            finished_tasks_capacity: 100,
         };
         Self {
             cli_args,

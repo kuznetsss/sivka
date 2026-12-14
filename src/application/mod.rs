@@ -68,7 +68,10 @@ impl Application {
         let server = UnixSocketServer::new_unix_socket(&cli_args.unix_socket_path)?;
         let root_cancellation = CancellationToken::new();
         let accepting_cancellation = root_cancellation.child_token();
-        let task_manager = TaskManager::new(cli_args.process_buffer_size);
+        let task_manager = TaskManager::new(
+            cli_args.process_buffer_size,
+            cli_args.finished_tasks_capacity,
+        );
         let client_counter = ClientCounter::new();
 
         let shutdown_timer_handle = cli_args.shutdown_period.map(|timeout| {
