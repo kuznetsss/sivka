@@ -1,10 +1,12 @@
+use std::collections::HashSet;
+
 use serde_json::json;
 
 use crate::common::{
     TestContextBuilder,
     api::{
-        ErrorResponse, HelloResponse, TaskExitNotification, TaskSendSignalResponse,
-        TaskSetSubscribeResponse, TaskStartResponse,
+        ErrorResponse, HelloResponse, TaskExitNotification, TaskListResponse,
+        TaskSendSignalResponse, TaskSetSubscribeResponse, TaskStartResponse,
     },
     running_app,
 };
@@ -201,6 +203,41 @@ async fn hello_api() {
     let response: HelloResponse = client.read_struct().await.unwrap();
     assert_eq!(response.id, client.last_id());
     assert_eq!(response.result.server_version, env!("CARGO_PKG_VERSION"));
+
+    ctx.shutdown().await;
+}
+
+#[tokio::test]
+async fn finished_tasks_capacity_limits_number_of_stored_finished_tasks() {
+    let capacity = 2;
+    let ctx = TestContextBuilder::new()
+        .adjust_cli_args(|c| {
+            c.finished_tasks_capacity = capacity;
+        })
+        .build()
+        .unwrap();
+    ctx.spawn_app_run();
+    let mut client = ctx.make_client().await;
+
+    let mut task_ids = Vec::new();
+
+    for _ in 0..capacity + 1 {
+        client.task_start("echo", &["hello"], false).await.unwrap();
+        let response: TaskStartResponse = client.read_struct().await.unwrap();
+        assert_eq!(response.id, client.last_id());
+        let notification: TaskExitNotification = client.read_struct().await.unwrap();
+        assert_eq!(notification.params.task_id, response.result.task_id);
+        task_ids.push(response.result.task_id);
+    }
+    let mut task_ids: HashSet<_> = [task_ids[1], task_ids[2]].into();
+
+    client.task_list().await.unwrap();
+    let list: TaskListResponse = client.read_struct().await.unwrap();
+    assert_eq!(list.id, client.last_id());
+    assert_eq!(list.result.tasks.len(), capacity);
+    assert!(list.result.tasks.iter().all(|t| t.status == "finished"));
+    assert!(task_ids.remove(&list.result.tasks[0].task_id));
+    assert!(task_ids.remove(&list.result.tasks[1].task_id));
 
     ctx.shutdown().await;
 }

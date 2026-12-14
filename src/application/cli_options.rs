@@ -31,4 +31,8 @@ pub struct CliOptions {
     /// Period in seconds to shutdown after no task is running and no client is connected
     #[arg(short = 's', long, value_parser = clap::value_parser!(u64).range(1..))]
     pub shutdown_period: Option<u64>,
+
+    /// Number of finished tasks to store in memory
+    #[arg(short = 'f', long, default_value_t = 100)]
+    pub finished_tasks_capacity: usize,
 }

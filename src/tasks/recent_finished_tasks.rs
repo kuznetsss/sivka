@@ -14,8 +14,7 @@ pub(in crate::tasks) struct RecentFinishedTasks {
 
 impl RecentFinishedTasks {
     pub(in crate::tasks) fn new(capacity: usize) -> Self {
-        assert!(capacity > 0, "Capacity should be positive");
-        let recent_tasks = VecDeque::with_capacity(capacity);
+        let recent_tasks = VecDeque::with_capacity(capacity + 1);
         Self {
             id_to_task: HashMap::new(),
             recent_tasks,
@@ -24,15 +23,15 @@ impl RecentFinishedTasks {
     }
 
     pub(in crate::tasks) fn insert(&mut self, id: TaskId, task: Arc<FinishedTask>) {
-        if self.recent_tasks.len() == self.capacity {
-            self.remove_last();
-        }
         let inserted = self.id_to_task.insert(id, task).is_none();
         assert!(
             inserted,
             "Task with id {id:?} is already in LruFinishedTasks"
         );
         self.recent_tasks.push_back(id);
+        if self.recent_tasks.len() > self.capacity {
+            self.remove_last();
+        }
     }
 
     pub(in crate::tasks) fn get(&self, id: &TaskId) -> Option<&Arc<FinishedTask>> {
@@ -172,5 +171,15 @@ mod tests {
         assert_matches!(it.next(), Some((id, t)) if id == &id2 && Arc::ptr_eq(t, &task2));
         assert_matches!(it.next(), Some((id, t)) if id == &id3 && Arc::ptr_eq(t, &task3));
         assert_matches!(it.next(), None);
+    }
+
+    #[test]
+    fn zero_capacity() {
+        let mut ft = RecentFinishedTasks::new(0);
+        assert!(ft.iter().next().is_none());
+
+        let (id1, task1) = make_finished_task(1);
+        ft.insert(id1, task1.clone());
+        assert_matches!(ft.iter().next(), None);
     }
 }

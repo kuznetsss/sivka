@@ -83,7 +83,7 @@ A few reasons:
 - [x] Support graceful shutdown by `SIGTERM`
 - [x] Support binary output with lossy conversion
 - [x] Use `thiserror` crate
-- [ ] Add a parameter to adjust RecentFinishedTasks size
+- [x] Add a parameter to adjust RecentFinishedTasks size
 
 `0.4.0`:
 - [ ] Implement different task type PtyTask:

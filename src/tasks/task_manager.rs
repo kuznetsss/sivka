@@ -77,12 +77,11 @@ pub struct RunningTaskHandle {
 pub type RunningTasksNumberStream = watch::Receiver<RunningTasksNumber>;
 
 impl TaskManager {
-    pub fn new(task_output_buffer_capacity: usize) -> Arc<Self> {
-        const FINISHED_TASKS_CAPACITY: usize = 100;
+    pub fn new(task_output_buffer_capacity: usize, finished_tasks_capacity: usize) -> Arc<Self> {
         let (running_tasks_number_stream, _) = watch::channel(RunningTasksNumber(0));
         Arc::new(Self {
             task_output_buffer_capacity,
-            tasks: RwLock::new(TaskRegistry::new(FINISHED_TASKS_CAPACITY)),
+            tasks: RwLock::new(TaskRegistry::new(finished_tasks_capacity)),
             next_id: AtomicUsize::new(0),
             completion_coroutines: Mutex::new(Some(WrappedTaskTracker::new(
                 PanicHandler::new_aborting(),
@@ -285,6 +284,7 @@ mod tests {
     use super::*;
 
     const TASK_OUTPUT_BUFFER_CAPACITY: usize = 10;
+    const FINISHED_TASKS_CAPACITY: usize = 100;
 
     impl TaskManager {
         fn spawn(
@@ -303,7 +303,7 @@ mod tests {
 
     #[tokio::test]
     async fn create_task_fails_if_task_couldnt_be_started() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let err = tm.spawn("non_existing", &[], None).unwrap_err();
         assert!(matches!(err, TaskError::StartingChildProcessError(_)));
         tm.join().await;
@@ -311,7 +311,7 @@ mod tests {
 
     #[tokio::test]
     async fn create_task_success() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let CreatedTaskInfo {
             mut events_stream, ..
         } = tm.spawn("echo", &["-n", "hello\nworld"], None).unwrap();
@@ -326,7 +326,7 @@ mod tests {
 
     #[tokio::test]
     async fn create_task_after_join_returns_error() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         tm.join().await;
         let err = tm.spawn("ls", &[], None).unwrap_err();
         assert!(matches!(err, TaskError::AlreadyExited));
@@ -334,7 +334,7 @@ mod tests {
 
     #[tokio::test]
     async fn create_task_custom_working_dir() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = std::fs::canonicalize(tmp_dir.path())
             .unwrap()
@@ -353,7 +353,7 @@ mod tests {
 
     #[tokio::test]
     async fn create_multiple_tasks() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let mut task_ids = HashSet::new();
         for _ in 0..3 {
             let CreatedTaskInfo { task_id, .. } = tm.spawn("ls", &[], None).unwrap();
@@ -379,7 +379,7 @@ mod tests {
 
     #[tokio::test]
     async fn get_running_task_works_correctly() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let CreatedTaskInfo { task, task_id, .. } = tm.spawn("cat", &[], None).unwrap();
         assert!(Arc::ptr_eq(&task, &tm.get_running_task(task_id).unwrap()));
 
@@ -400,7 +400,10 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn get_running_task_handle_returns_task_gate() {
-        let tm = Arc::new(TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY));
+        let tm = Arc::new(TaskManager::new(
+            TASK_OUTPUT_BUFFER_CAPACITY,
+            FINISHED_TASKS_CAPACITY,
+        ));
         let CreatedTaskInfo { task, task_id, .. } = tm.spawn("cat", &[], None).unwrap();
         let mut handle = tm.get_running_task_handle(task_id).unwrap();
 
@@ -424,7 +427,10 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn task_is_finished_when_task_gate_is_open() {
-        let tm = Arc::new(TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY));
+        let tm = Arc::new(TaskManager::new(
+            TASK_OUTPUT_BUFFER_CAPACITY,
+            FINISHED_TASKS_CAPACITY,
+        ));
         let CreatedTaskInfo {
             task,
             task_id,
@@ -452,7 +458,7 @@ mod tests {
 
     #[tokio::test]
     async fn find_task_works_correctly() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let CreatedTaskInfo { task, task_id, .. } = tm.spawn("cat", &[], None).unwrap();
         assert_matches!(tm.find_task(task_id), Some(AnyTask::Running(t)) if Arc::ptr_eq(&task, &t));
 
@@ -470,7 +476,7 @@ mod tests {
 
     #[tokio::test]
     async fn join_called_multiple_times_is_ok() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let _ = tm.spawn("ls", &[], None).unwrap();
         tm.join().await;
 
@@ -483,19 +489,19 @@ mod tests {
     #[tokio::test]
     #[should_panic(expected = "without calling join")]
     async fn panics_if_join_was_not_called() {
-        let _tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let _tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
     }
 
     #[tokio::test]
     #[should_panic(expected = "custom panic")]
     async fn drop_doesnt_panic_if_already_panicking() {
-        let _tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let _tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         panic!("custom panic");
     }
 
     #[tokio::test]
     async fn output_buffer_capacity_passed_to_task() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let CreatedTaskInfo { task_id, .. } = tm.spawn("cat", &[], None).unwrap();
         let task = tm.get_running_task_handle(task_id).unwrap().task;
         assert_eq!(task.output_buffer().capacity(), TASK_OUTPUT_BUFFER_CAPACITY);
@@ -505,7 +511,7 @@ mod tests {
 
     #[tokio::test]
     async fn task_list_returns_list_of_tasks() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let CreatedTaskInfo { task, task_id, .. } = tm.spawn("cat", &[], None).unwrap();
         let list = tm.task_list();
         assert_eq!(list.tasks.len(), 1);
@@ -533,7 +539,7 @@ mod tests {
 
     #[tokio::test]
     async fn task_entry_constructors() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
         let CreatedTaskInfo { task, task_id, .. } = tm.spawn("ls", &[], None).unwrap();
 
         let entry = TaskEntry::running(&task, task_id);
@@ -624,7 +630,7 @@ mod tests {
 
     #[tokio::test]
     async fn running_tasks_number_stream_sends() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
 
         let mut stream = tm.running_tasks_number_stream();
         let mut recv_event = async move || {
@@ -664,7 +670,7 @@ mod tests {
 
     #[tokio::test]
     async fn running_tasks_number_stream_survives_no_recievers() {
-        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY);
+        let tm = TaskManager::new(TASK_OUTPUT_BUFFER_CAPACITY, FINISHED_TASKS_CAPACITY);
 
         let CreatedTaskInfo { task: ls_task, .. } = tm.spawn("ls", &[], None).unwrap();
         ls_task.join().await;
