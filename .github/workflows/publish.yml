@@ -1,0 +1,66 @@
+name: Publish
+
+# Runs when a draft created by the Release workflow is published.
+# The filename is part of the Trusted Publishing config on crates.io:
+# renaming this file breaks authentication until it is updated there too.
+on:
+  release:
+    types: [released] # unlike `published`, doesn't fire for pre-releases
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  publish:
+    name: Publish to crates.io
+    # The Release workflow doesn't mark `-rc.1` style versions as pre-releases
+    # on GitHub, so check the tag as well.
+    if: ${{ !contains(github.event.release.tag_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # exchanged for a short-lived crates.io token
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Tag must match Cargo.toml
+        run: |
+          crate=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          if [ "$TAG" != "$crate" ]; then
+            echo "::error::Tag '$TAG' != Cargo.toml version '$crate'"
+            exit 1
+          fi
+
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+
+      - name: Publish
+        run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  notify:
+    name: Open issue on failure
+    needs: publish
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Create issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create \
+            --title "Publishing $TAG to crates.io failed" \
+            --body "@$OWNER publishing \`$TAG\` to crates.io failed: [view run]($RUN_URL)"

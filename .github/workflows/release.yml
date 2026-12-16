@@ -5,12 +5,6 @@ on:
     tags:
       - "[0-9]+.[0-9]+.[0-9]+"
       - "[0-9]+.[0-9]+.[0-9]+-*"
-  workflow_dispatch:
-    inputs:
-      version:
-        description: "Version to release (semver, e.g. 0.1.0)"
-        required: true
-        type: string
 
 env:
   CARGO_TERM_COLOR: always
@@ -24,25 +18,12 @@ jobs:
   validate:
     name: Validate version
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.resolve.outputs.version }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: Resolve version
-        id: resolve
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            version="${{ inputs.version }}"
-          else
-            version="${GITHUB_REF_NAME}"
-          fi
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "Releasing version: ${version}"
-
       - name: Validate semver
         run: |
-          version="${{ steps.resolve.outputs.version }}"
+          version="${GITHUB_REF_NAME}"
           # MAJOR.MINOR.PATCH with optional -prerelease and +build metadata.
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
           if ! echo "$version" | grep -Eq "$semver"; then
@@ -52,7 +33,7 @@ jobs:
 
       - name: Version must match Cargo.toml
         run: |
-          version="${{ steps.resolve.outputs.version }}"
+          version="${GITHUB_REF_NAME}"
           crate=$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"(.*)".*/\1/')
           if [ "$version" != "$crate" ]; then
             echo "::error::Tag version '$version' != Cargo.toml version '$crate'"
@@ -115,7 +96,7 @@ jobs:
       - name: Package
         id: package
         run: |
-          version="${{ needs.validate.outputs.version }}"
+          version="${GITHUB_REF_NAME}"
           target="${{ matrix.target }}"
           name="sivka-${version}-${target}"
           mkdir -p "dist/${name}"
@@ -147,7 +128,7 @@ jobs:
         id: cliff
         with:
           config: cliff.toml
-          args: --latest --strip header --tag ${{ needs.validate.outputs.version }}
+          args: --latest --strip header --tag ${{ github.ref_name }}
         env:
           OUTPUT: CHANGELOG.md
 
@@ -160,8 +141,8 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           draft: true
-          tag_name: ${{ needs.validate.outputs.version }}
-          name: sivka ${{ needs.validate.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          name: sivka ${{ github.ref_name }}
           body: ${{ steps.cliff.outputs.content }}
           fail_on_unmatched_files: true
           files: dist/*.tar.gz
