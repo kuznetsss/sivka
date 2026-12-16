@@ -4,7 +4,7 @@ use std::{
 };
 
 use anyhow::Result;
-use tasksd::application::{Application, Armed, CliOptions, ShutdownHandler, ShutdownTrigger};
+use sivka::application::{Application, Armed, CliOptions, ShutdownHandler, ShutdownTrigger};
 use tempfile::TempDir;
 use tokio::task::JoinHandle;
 

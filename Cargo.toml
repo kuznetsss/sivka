@@ -1,9 +1,10 @@
 [package]
-name = "tasksd"
+name = "sivka"
 version = "0.3.0-dev"
+description = "Daemon providing a JSON-RPC API to spawn and manage processes"
 edition = "2024"
-authors = ["Sergey Kunzetsov"]
-rust-version = "1.99"
+authors = ["Sergey Kuznetsov"]
+rust-version = "1.100"
 
 [dependencies]
 anyhow = "1.0.102"

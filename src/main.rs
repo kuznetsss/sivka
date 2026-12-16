@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use tasksd::application::{Application, CliOptions, ShutdownHandler, setup_logger};
+use sivka::application::{Application, CliOptions, ShutdownHandler, setup_logger};
 
 use clap::Parser;
 use tracing::info;

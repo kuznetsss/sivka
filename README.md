@@ -1,48 +1,48 @@
-# Tasksd
+# Sivka
 
-[![CI status](https://github.com/kuznetsss/tasksd/actions/workflows/ci.yml/badge.svg)](https://github.com/kuznetsss/tasksd/actions/workflows/ci.yml)
-[![Crates audit](https://github.com/kuznetsss/tasksd/actions/workflows/audit.yml/badge.svg)](https://github.com/kuznetsss/tasksd/actions/workflows/audit.yml)
-[![Test coverage](https://codecov.io/gh/kuznetsss/tasksd/graph/badge.svg?token=NBUAOGLWUH)](https://codecov.io/gh/kuznetsss/tasksd)
+[![CI status](https://github.com/kuznetsss/sivka/actions/workflows/ci.yml/badge.svg)](https://github.com/kuznetsss/sivka/actions/workflows/ci.yml)
+[![Crates audit](https://github.com/kuznetsss/sivka/actions/workflows/audit.yml/badge.svg)](https://github.com/kuznetsss/sivka/actions/workflows/audit.yml)
+[![Test coverage](https://codecov.io/gh/kuznetsss/sivka/graph/badge.svg?token=NBUAOGLWUH)](https://codecov.io/gh/kuznetsss/sivka)
 
-Tasksd is a daemon providing JSON-RPC API to spawn processes.
+Sivka is a daemon providing a JSON-RPC API to spawn and manage processes.
 As a daemon it detaches execution from the client allowing the spawned process to run even if the client is down.
 
-It is created as a companion for Neovim but it doesn't have anything specific for Neovim. Tasksd can be used as a general purpose terminal multiplexer with an API.
+It is created as a companion for Neovim but it doesn't have anything specific for Neovim. Sivka can be used as a general purpose terminal multiplexer with an API.
 
 > [!WARNING]
-> Tasksd is still under development. There could be bugs, API-breaking changes, and any other sort of instability.
+> Sivka is still under development. There could be bugs, API-breaking changes, and any other sort of instability.
 
 ## Installation
 
 Requirements:
 - Linux or macOS (Windows is not supported)
-- Rust 1.97 or newer
+- Rust 1.100 or newer
 
-For now cargo is the easiest way to install tasksd:
+For now cargo is the easiest way to install sivka:
 
 ```bash
-cargo install --git https://github.com/kuznetsss/tasksd
+cargo install --git https://github.com/kuznetsss/sivka
 ```
 
 ## Usage
 
-Only one parameter - unix socket path is required to start tasksd, e.g.:
+Only one parameter - unix socket path is required to start sivka, e.g.:
 ```shell
-tasksd --unix-socket-path /tmp/tasksd_socket
+sivka --unix-socket-path /tmp/sivka_socket
 ```
-Once tasksd is started it will listen for unix socket connections.
-See [API doc](docs/API.md) on how to interact with tasksd.
+Once sivka is started it will listen for unix socket connections.
+See [API doc](docs/API.md) on how to interact with sivka.
 
-Press `Ctrl-C` or send `SIGINT` to start graceful shutdown (shutting down all the running tasks before exiting tasksd itself).
-Second `Ctrl-C` (or `SIGINT`) will force tasksd to exit immediately.
+Press `Ctrl-C` or send `SIGINT` to start graceful shutdown (shutting down all the running tasks before exiting sivka itself).
+Second `Ctrl-C` (or `SIGINT`) will force sivka to exit immediately.
 
 Use `--help` flag to see all the available options.
 
 ## Features
 
-- tasksd is a daemon - tasks keep running after client disconnects
+- Sivka is a daemon - tasks keep running after client disconnects
 - (Not implemented yet) PTY is allocated for each task - spawned command sees a real terminal
-- output capture - each task output is captured into a ring buffer (by default tasksd keeps last 10 000 lines)
+- output capture - each task output is captured into a ring buffer (by default sivka keeps last 10 000 lines)
 - streaming JSON-RPC API - clients subscribe to live output and exit notifications over a unix socket
 - list of tasks - clients can get a list of running or recently finished processes
 
@@ -58,33 +58,6 @@ A few reasons:
 
 ## Roadmap
 
-`0.3.0`:
-- [x] starting task with an invalid working dir returns:
-    `could not start `true`: Error starting child process: No such file or directory (os error 2)`
-- [x] `task.info` API: get a single entry of `tasks.list` by task id
-      - [x] Unify `task.list` and `task.info`: list entry should be task info + status (running or finished)
-      - [x] Fix tests
-      - [x] Deduplicate the creation of TaskEntry
-- [x] in `task.get_output` the parameter `from_line` should become optional:
-      if it is not provided return the last `lines_number`
-- [x] `task.subscribe` should provide option `output` and by default only subscribe on exit event
-- [x] Rearrange integration tests: one `it` (as integration tests) module containing common and all the tests. Rename base to basic tests
-- [x] `task.exit` notification is sent before task is moved out of running map:
-      - add a gate to the completion coroutine, when task is moved, gate opens
-      - add wait for the gate in subscriber: if it gets an exit event it waits for the gate
-- [x] Related, not fixed by the gate: after the subscriber sends `task.exit` its entry stays
-    in `SubscriptionRegistry` until the coroutine removes it; any `task.set_subscribe`
-    in that window returns `{}` instead of error `5` (non-empty `events` hits the update
-    branch, `[]` stops the already-finishing subscriber and succeeds)
-- [x] Enable `task_set_subscribe_when_task_has_finished` in `tests/it/task_set_subscribe.rs`
-    once both races are fixed
-- [x] Refactor event-ordering gates: make `Task` gate-free
-- [x] shutdown period cli option - when to shutdown if there are no tasks running and no clients connected
-- [x] Support graceful shutdown by `SIGTERM`
-- [x] Support binary output with lossy conversion
-- [x] Use `thiserror` crate
-- [x] Add a parameter to adjust RecentFinishedTasks size
-
 `0.4.0`:
 - [ ] Implement different task type PtyTask:
       - It should render screen from stream of bytes from pty using (libghostty-vt or vt100)
@@ -92,7 +65,7 @@ A few reasons:
       - Each subscriber calculates diff and sends it to the client
 - [ ] For piped task reading should be similar to pty_reader:
       after child process finished drain buffers until got blocking and exit.
-      This will prevent tasksd from hanging on detached grand child processes
+      This will prevent sivka from hanging on detached grand child processes
       but it will stop capturing detached process' output
 - [ ] Separate stdout and stderr in output notifications and in `OutputBuffer`
 - [ ] Unit tests for `application`
@@ -107,3 +80,7 @@ Future ideas:
 ## Acknowledgments
 
 - [pty-process](https://docs.rs/pty-process/latest/pty_process/) crate for an example of how to open ptys using [rustix](https://docs.rs/rustix/latest/rustix/)
+
+## Name explanation
+
+Sivka (or Sivka-Burka) is a magic horse from Russian folklore (see the [fairy tale](https://en.wikipedia.org/wiki/Sivko-Burko) on Wikipedia). It appears when summoned and helps with problems.

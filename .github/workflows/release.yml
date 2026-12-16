@@ -108,7 +108,7 @@ jobs:
 
       - name: Report glibc requirement
         run: |
-          bin="target/release/tasksd"
+          bin="target/release/sivka"
           file "$bin"
           objdump -T "$bin" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n1
 
@@ -117,9 +117,9 @@ jobs:
         run: |
           version="${{ needs.validate.outputs.version }}"
           target="${{ matrix.target }}"
-          name="tasksd-${version}-${target}"
+          name="sivka-${version}-${target}"
           mkdir -p "dist/${name}"
-          cp "target/release/tasksd" "dist/${name}/"
+          cp "target/release/sivka" "dist/${name}/"
           cp README.md LICENSE* "dist/${name}/" 2>/dev/null || true
           tar -C dist -czf "dist/${name}.tar.gz" "${name}"
           echo "archive=dist/${name}.tar.gz" >> "$GITHUB_OUTPUT"
@@ -161,7 +161,7 @@ jobs:
         with:
           draft: true
           tag_name: ${{ needs.validate.outputs.version }}
-          name: tasksd ${{ needs.validate.outputs.version }}
+          name: sivka ${{ needs.validate.outputs.version }}
           body: ${{ steps.cliff.outputs.content }}
           fail_on_unmatched_files: true
           files: dist/*.tar.gz
