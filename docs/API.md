@@ -17,7 +17,7 @@ Messages are framed the same way as the Language Server Protocol: a
 with `\r\n`.
 
 ```
-Content-Length: 76\r\n
+Content-Length: 75\r\n
 \r\n
 {"jsonrpc":"2.0","id":1,"method":"task.start","params":{"executable":"ls"}}
 ```

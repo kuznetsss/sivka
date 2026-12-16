@@ -5,6 +5,8 @@ description = "Daemon providing a JSON-RPC API to spawn and manage processes"
 edition = "2024"
 authors = ["Sergey Kuznetsov"]
 rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/kuznetsss/sivka"
 
 [dependencies]
 anyhow = "1.0.102"
