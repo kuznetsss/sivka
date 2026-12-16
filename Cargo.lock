@@ -632,6 +632,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "sivka"
+version = "0.3.0-dev"
+dependencies = [
+ "anyhow",
+ "clap",
+ "futures",
+ "monostate",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-test",
+ "tokio-util",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -685,27 +706,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
-]
-
-[[package]]
-name = "tasksd"
-version = "0.3.0-dev"
-dependencies = [
- "anyhow",
- "clap",
- "futures",
- "monostate",
- "rustix",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "tokio",
- "tokio-test",
- "tokio-util",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
 ]
 
 [[package]]

@@ -137,7 +137,7 @@ impl Application {
             });
             if spawn_result.is_err() {
                 warn!(
-                    "Failed to spawn a session for new connection. Maybe tasksd is shutting down?"
+                    "Failed to spawn a session for new connection. Maybe sivka is shutting down?"
                 );
             }
             client_id += 1;

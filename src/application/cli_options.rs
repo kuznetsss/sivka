@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-/// tasksd - Editor companion to manage processes
+/// Daemon providing a JSON-RPC API to spawn and manage processes
 #[derive(clap::Parser, Debug)]
 #[command(version, about)]
 pub struct CliOptions {

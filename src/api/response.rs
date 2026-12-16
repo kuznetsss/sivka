@@ -75,7 +75,7 @@ impl From<ApplicationError> for ResponseBody {
         match value {
             ApplicationError::Shutdown => ResponseBody::Error(ResponseError {
                 code: ErrorCode::Shutdown,
-                message: "Tasksd is shutting down",
+                message: "Sivka is shutting down",
                 data: None,
             }),
             ApplicationError::TaskError(task_error) => task_error.into(),

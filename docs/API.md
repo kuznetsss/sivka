@@ -1,6 +1,6 @@
-# Tasksd JSON-RPC API
+# Sivka JSON-RPC API
 
-Tasksd speaks [JSON-RPC 2.0](https://www.jsonrpc.org/specification) over the unix
+Sivka speaks [JSON-RPC 2.0](https://www.jsonrpc.org/specification) over the unix
 socket it is started with. The client sends **requests** and receives
 **responses**; the server pushes **notifications** about running tasks back over
 the same connection.
@@ -43,7 +43,7 @@ header or the separating blank line).
 ### `hello`
 
 Liveness and version check. A client can send this at any time to confirm that
-a compatible, running tasksd is behind the socket: the client identifies itself
+a compatible, running sivka is behind the socket: the client identifies itself
 and the server replies with its own version. It has no side effects on tasks and
 is purely informational.
 
@@ -58,7 +58,7 @@ is purely informational.
 
 | Field            | Type   | Description                            |
 | ---------------- | ------ | -------------------------------------- |
-| `server_version` | string | Version of the running tasksd daemon.  |
+| `server_version` | string | Version of the running sivka daemon.   |
 
 **Example**
 
@@ -68,7 +68,7 @@ is purely informational.
   "jsonrpc": "2.0",
   "id": 1,
   "method": "hello",
-  "params": { "client_name": "nvim-tasksd", "client_version": "0.1.0" }
+  "params": { "client_name": "nvim-sivka", "client_version": "0.1.0" }
 }
 
 // ← response
@@ -732,7 +732,7 @@ Application-defined errors:
 | `5`  | The task has already exited      | The target task has finished.                              |
 | `6`  | Error sending signal to the task | The signal could not be delivered.                         |
 | `7`  | Task not found                   | No task exists with the given `task_id`.                   |
-| `8`  | Tasksd is shutting down          | The daemon is terminating and will not serve the request.  |
+| `8`  | Sivka is shutting down           | The daemon is terminating and will not serve the request.  |
 
 `2` is reserved and not currently returned: tasks run on pipes rather than a
 PTY, so there is no PTY to fail to allocate.

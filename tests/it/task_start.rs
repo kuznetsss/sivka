@@ -3,7 +3,7 @@ use std::{collections::HashMap, io::Write};
 use rustix::path::Arg;
 use serde::Deserialize;
 use serde_json::json;
-use tasksd::tasks::CHANNEL_CAPACITY;
+use sivka::tasks::CHANNEL_CAPACITY;
 
 use crate::common::{
     api::{
