@@ -1,6 +1,6 @@
 # git-cliff configuration — https://git-cliff.org
 # Generates a changelog from Conventional Commits (which this repo enforces via
-# the pr-title workflow), grouped by type with links back to the commits.
+# the pr-title workflow), grouped into Features, Bug Fixes and Other.
 
 [changelog]
 header = "# Changelog\n\n"
@@ -11,32 +11,37 @@ body = """
     ## Unreleased
 {% endif %}\
 {% for group, commits in commits | group_by(attribute="group") %}
-    ### {{ group | upper_first }}
+    ### {{ group | striptags | trim }}
     {% for commit in commits %}
-        - {{ commit.message | upper_first }}\
-            {% if commit.id %} ({{ commit.id | truncate(length=7, end="") }}){% endif %}\
+        - {% if commit.breaking %}❗{% endif %}{{ commit.message | upper_first }}\
+            {% if commit.message is not matching("\\(#\\d+\\)") %}\
+                {% if commit.remote.pr_number %} (#{{ commit.remote.pr_number }})\
+                {% elif commit.id %} ({{ commit.id | truncate(length=7, end="") }})\
+                {% endif %}\
+            {% endif %}\
+            {% if commit.remote.username %} by @{{ commit.remote.username }}{% endif %}\
     {% endfor %}
-{% endfor %}\n
+{% endfor %}
+{% if commits | filter(attribute="breaking", value=true) | length > 0 %}
+    ❗- breaking change
+{% endif %}\n
 """
 trim = true
+
+# Used to look up PR numbers and usernames. Needs network access.
+[remote.github]
+owner = "kuznetsss"
+repo = "sivka"
 
 [git]
 conventional_commits = true
 filter_unconventional = true
 split_commits = false
-# Strip the conventional-commit prefix; grouping captures the type already.
 commit_preprocessors = []
 commit_parsers = [
-    { message = "^feat", group = "Features" },
-    { message = "^fix", group = "Bug Fixes" },
-    { message = "^perf", group = "Performance" },
-    { message = "^refactor", group = "Refactor" },
-    { message = "^doc", group = "Documentation" },
-    { message = "^test", group = "Testing" },
-    { message = "^ci|^build", group = "CI/Build" },
-    { message = "^chore\\(release\\)", skip = true },
-    { message = "^chore|^style", skip = true },
-    { body = ".*security", group = "Security" },
+    { message = "^feat", group = "<!-- 0 -->🚀 Features" },
+    { message = "^fix", group = "<!-- 1 -->🐛 Bug Fixes" },
+    { message = ".*", group = "<!-- 2 -->🔧 Other" },
 ]
 protect_breaking_commits = true
 filter_commits = false
