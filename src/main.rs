@@ -19,7 +19,7 @@ fn main() -> anyhow::Result<()> {
 
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
-        .worker_threads(cli_args.thread_number)
+        .worker_threads(cli_args.thread_number.get())
         .build()
         .unwrap()
         .block_on(async move {

@@ -1,4 +1,5 @@
 use std::{
+    num::NonZeroUsize,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -60,7 +61,7 @@ pub struct TestContextBuilder {
 impl TestContextBuilder {
     pub fn new() -> Self {
         let cli_args = CliOptions {
-            thread_number: 1,
+            thread_number: const { NonZeroUsize::new(1).unwrap() },
             process_buffer_size: 100,
             unix_socket_path: Default::default(),
             graceful_period: 1,
