@@ -29,7 +29,7 @@ cargo install sivka --version 0.3.0-dev
 
 The only required parameter to start sivka is unix socket path, e.g.:
 ```shell
-sivka --unix-socket-path /tmp/sivka_socket
+sivka /tmp/sivka_socket
 ```
 Once sivka is started it will listen for unix socket connections.
 

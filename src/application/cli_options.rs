@@ -1,19 +1,18 @@
-use std::path::PathBuf;
+use std::{num::NonZeroUsize, path::PathBuf};
 
 /// Daemon providing a JSON-RPC API to spawn and manage processes
 #[derive(clap::Parser, Debug)]
 #[command(version, about)]
 pub struct CliOptions {
-    /// Number of threads to use (default to the number of cpu cores available)
-    #[arg(short = 'j', long, default_value_t = 4)]
-    pub thread_number: usize,
+    /// Number of threads to use
+    #[arg(short = 'j', long, default_value_t = const { NonZeroUsize::new(4).unwrap() } )]
+    pub thread_number: NonZeroUsize,
 
     /// Buffer size in lines for each running process
     #[arg(short = 'b', long, default_value_t = 10000)]
     pub process_buffer_size: usize,
 
     /// Path to unix socket to open
-    #[arg(short = 'u', long)]
     pub unix_socket_path: PathBuf,
 
     /// Shutdown graceful period, seconds
