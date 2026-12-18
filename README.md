@@ -5,9 +5,10 @@
 [![Test coverage](https://codecov.io/gh/kuznetsss/sivka/graph/badge.svg?token=NBUAOGLWUH)](https://codecov.io/gh/kuznetsss/sivka)
 
 Sivka is a daemon providing a JSON-RPC API to spawn and manage processes.
-As a daemon it detaches execution from the client allowing the spawned process to run even if the client is down.
+As a daemon it detaches execution from the client, allowing the spawned process to run even if the client is down.
 
-It is created as a companion for Neovim but it doesn't have anything specific for Neovim. Sivka can be used as a general purpose headless command runner (and hopefully soon a terminal multiplexer) controlled by an API.
+It was created as a companion for Neovim but it doesn't have anything specific for Neovim.
+Sivka can be used as a general-purpose headless command runner (and hopefully soon a terminal multiplexer) controlled by an API.
 
 > [!WARNING]
 > Sivka is still under development. There could be bugs, API-breaking changes, and any other sort of instability.
@@ -34,7 +35,13 @@ Once sivka is started it will listen for unix socket connections.
 
 For example, start a task from another terminal using `nc` (`sleep` keeps the connection open long enough to receive the output):
 ```shell
-{ printf 'Content-Length: 94\r\n\r\n{"jsonrpc":"2.0","id":1,"method":"task.start","params":{"executable":"echo","args":["hello"]}}'; sleep 1; } \
+body='{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "task.start",
+  "params": { "executable": "echo", "args": ["hello"] }
+}'
+{ printf 'Content-Length: %d\r\n\r\n%s' "${#body}" "$body"; sleep 1; } \
   | nc -U /tmp/sivka_socket
 ```
 
@@ -55,15 +62,20 @@ Use `--help` flag to see all the available options.
 
 ## Features
 
-- Sivka is a daemon - tasks keep running after client disconnects
-- (Not implemented yet) PTY is allocated for each task - spawned command sees a real terminal
-- output capture - each task output is captured into a ring buffer (by default sivka keeps last 10 000 lines)
-- streaming JSON-RPC API - clients subscribe to live output and exit notifications over a unix socket
+- sivka is a daemon - tasks keep running after client disconnects
+- full task control - start, send input, send signal
+- notification control - subscribe to output lines and exit notifications
+- output capture - each task's output is captured into a ring buffer (by default sivka keeps the last 10 000 lines) and clients can fetch it for both running and recently finished tasks
 - list of tasks - clients can get a list of running or recently finished processes
+- automatic shutdown - (opt-in) sivka will exit after some time if no client is connected and no task is running
 
 ## JSON-RPC API
 
 API is documented in [docs/API.md](docs/API.md).
+
+## Clients
+
+- [sivka.nvim](https://github.com/kuznetsss/sivka.nvim) - Neovim plugin to run tasks using sivka
 
 ## Why it exists
 
