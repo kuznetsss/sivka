@@ -1,6 +1,6 @@
 [package]
 name = "sivka"
-version = "0.3.0-dev"
+version = "0.3.0"
 description = "Daemon providing a JSON-RPC API to spawn and manage processes"
 edition = "2024"
 authors = ["Sergey Kuznetsov"]

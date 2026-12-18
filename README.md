@@ -22,7 +22,7 @@ Requirements:
 For now cargo is the easiest way to install sivka:
 
 ```bash
-cargo install sivka --version 0.3.0-dev
+cargo install sivka
 ```
 
 ## Usage
